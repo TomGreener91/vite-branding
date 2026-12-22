@@ -64,3 +64,19 @@ describe('plugin', () => {
     expect(parseBrand(null, null, null, defaults).name).toBe('App');
   });
 });
+
+describe('plugin options', () => {
+  it('passes darkRoles to the page', () => {
+    const dir = folder({ colors: { primary: '#000000' } });
+    expect(run(branding({ defaults, dir, darkRoles: ['primary'] })).html).toContain(
+      ':root:not(.dark)',
+    );
+  });
+
+  it('ignores an empty BRANDING_DIR', () => {
+    vi.stubEnv('BRANDING_DIR', '');
+    expect(run(branding({ defaults, dir: folder({ name: 'FromOption' }) })).brand.name).toBe(
+      'FromOption',
+    );
+  });
+});

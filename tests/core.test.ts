@@ -140,3 +140,34 @@ describe('brandHtml', () => {
 it('mixHex blends over white', () => {
   expect(mixHex('#000000', 12)).toBe('#e0e0e0');
 });
+
+describe('roles with their own dark values', () => {
+  const colors = { primary: '#7c3aed' };
+  const targets = { primary: scale('brand', [600]) };
+
+  it('keeps the light setting out of dark mode', () => {
+    const out = brandCss(parse({ colors }), targets, ['primary']);
+    expect(out).toMatch(/^:root:not\(\.dark\) \{[^}]*--color-primary: #7c3aed;/);
+    expect(out).not.toMatch(/(^|\n):root \{|:root\.dark/);
+    expect(brandHtml('<head></head>', parse({ colors }), targets, ['primary'])).toContain(
+      ':root:not(.dark)',
+    );
+  });
+
+  it('accepts a dark value for any role, with its targets', () => {
+    const out = brandCss(parse({ dark: { primary: '#000000' } }), targets);
+    expect(out).toMatch(
+      /^:root\.dark \{\s*--color-primary: #000000;\s*--color-brand-600: #000000;\s*\}$/,
+    );
+  });
+});
+
+it('leaves one favicon, so the browser cannot pick the app icon', () => {
+  const html =
+    '<head><link rel="icon" href="/favicon.ico" sizes="32x32" />\n<link\n type="image/svg+xml" rel="icon" href="/favicon.svg" />\n<link rel="apple-touch-icon" href="/a.png" /></head>';
+  const out = brandHtml(html, parse(null, `<svg ${NS}></svg>`));
+  expect(out.match(/rel="icon"/g)).toHaveLength(1);
+  expect(out).not.toMatch(/favicon\.|sizes=/);
+  expect(out).toContain('type="image/svg+xml" href="data:image/svg+xml,%3Csvg');
+  expect(out).toContain('rel="apple-touch-icon"');
+});
