@@ -12,7 +12,7 @@ export default function branding(options: Options): Plugin {
   let brand: Brand | undefined;
   const load = (root: string): Brand =>
     (brand = loadBrand(
-      path.resolve(root, process.env.BRANDING_DIR ?? options.dir ?? 'branding'),
+      path.resolve(root, process.env.BRANDING_DIR || options.dir || 'branding'),
       options.defaults,
     ));
 
@@ -31,7 +31,8 @@ export default function branding(options: Options): Plugin {
     // After other plugins, so nothing rewrites the branded tags again.
     transformIndexHtml: {
       order: 'post',
-      handler: (html) => brandHtml(html, brand ?? load(process.cwd()), options.targets),
+      handler: (html) =>
+        brandHtml(html, brand ?? load(process.cwd()), options.targets, options.darkRoles),
     },
   };
 }

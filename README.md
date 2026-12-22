@@ -26,11 +26,12 @@ export default defineConfig({
 
 Add `/// <reference types="@greener-games/vite-branding/client" />` to read `__BRAND__` in app code.
 
-| Option     | Meaning                                                                           |
-| ---------- | --------------------------------------------------------------------------------- |
-| `defaults` | The app's own `name`, `title`, `tagline`, `description`; `{name}` is filled in    |
-| `targets`  | Per colour role, `[variable, shade]` pairs; `scale(palette, shades?)` builds them |
-| `dir`      | Branding folder, default `branding`; the `BRANDING_DIR` variable overrides it     |
+| Option      | Meaning                                                                           |
+| ----------- | --------------------------------------------------------------------------------- |
+| `defaults`  | The app's own `name`, `title`, `tagline`, `description`; `{name}` is filled in    |
+| `targets`   | Per colour role, `[variable, shade]` pairs; `scale(palette, shades?)` builds them |
+| `darkRoles` | Roles the app gives its own dark values, so their light setting stays light       |
+| `dir`       | Branding folder, default `branding`; the `BRANDING_DIR` variable overrides it     |
 
 ## The `branding/` folder
 
@@ -64,11 +65,12 @@ Add `/// <reference types="@greener-games/vite-branding/client" />` to read `__B
 | `colors.text`       | `content`       | Headings and body           |
 | `colors.textMuted`  | `content-muted` | Secondary text              |
 
-- Colours are 6-digit hex. `background`, `surface`, `text` and `textMuted` apply to light mode; set their dark values under `dark`.
+- Colours are 6-digit hex. `background`, `surface`, `text`, `textMuted` and any `darkRoles` apply to light mode only. Every colour can also be set under `dark`.
 - `radius` is `none`, `small`, `default` or `large`. Fonts are Google Fonts family names.
 - Text is limited to 200 characters; SVGs to 64 KB, with `xmlns="http://www.w3.org/2000/svg"` and explicit colours.
 - A misspelt key or bad value fails the build, naming it. A misnamed file is ignored.
-- A content security policy must allow `fonts.googleapis.com` and inline styles.
+- A content security policy must allow inline styles and `fonts.googleapis.com` in `style-src`, and `fonts.gstatic.com` in `font-src`.
+- For `radius` to reach plain `rounded` corners in Tailwind 4, the app defines `--radius: 0.25rem` and `--radius-sm: 0.125rem` in `@theme`.
 - The folder is read when the dev server starts.
 
 ## Development

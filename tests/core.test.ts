@@ -44,7 +44,7 @@ describe('parseBrand', () => {
     ['{"colors":{"danger":"red"}}', 'colors.danger'],
     ['{"name":""}', 'name'],
     ['{"colour":{}}', 'colour'],
-    ['{"dark":{"primary":"#000000"}}', 'dark.primary'],
+    ['{"dark":{"brand":"#000000"}}', 'dark.brand'],
     ['{"radius":"huge"}', 'radius'],
     ['{"fonts":{"sans":"a\\"b"}}', 'fonts.sans'],
     ['{"colors":[]}', 'colors'],

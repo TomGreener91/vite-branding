@@ -40,6 +40,8 @@ export interface Options {
   defaults: Defaults;
   /** Extra variables each colour role sets, besides its own `--color-<token>`. */
   targets?: Partial<Record<ColorKey, Target[]>>;
+  /** Roles the app gives its own dark values, so a light setting must not reach dark mode. */
+  darkRoles?: ColorKey[];
   /** Branding folder; `BRANDING_DIR` overrides it. */
   dir?: string;
 }
@@ -50,7 +52,7 @@ export interface Brand {
   tagline: string;
   description: string;
   colors: Partial<Record<ColorKey, string>>;
-  dark: Partial<Record<ModeKey, string>>;
+  dark: Partial<Record<ColorKey, string>>;
   fonts: Partial<Record<FontKey, string>>;
   radius: (typeof RADII)[number];
   icon: string | null;
@@ -147,7 +149,7 @@ export function parseBrand(
     tagline: text(root.tagline, 'tagline', filled(defaults.tagline)),
     description: text(root.description, 'description', filled(defaults.description)),
     colors: matching(root.colors, 'colors', COLOR_KEYS, hex, 'a 6-digit hex colour'),
-    dark: matching(root.dark, 'dark', MODE_KEYS, hex, 'a 6-digit hex colour'),
+    dark: matching(root.dark, 'dark', COLOR_KEYS, hex, 'a 6-digit hex colour'),
     fonts: matching(
       root.fonts,
       'fonts',
@@ -235,8 +237,13 @@ function declarations(
 }
 
 /** Theme overrides for whatever the instance set; empty when it set nothing. */
-export function brandCss(brand: Brand, targets: NonNullable<Options['targets']> = {}): string {
-  const shared = COLOR_KEYS.filter((key) => !isModeKey(key));
+export function brandCss(
+  brand: Brand,
+  targets: NonNullable<Options['targets']> = {},
+  darkRoles: readonly ColorKey[] = [],
+): string {
+  const lightOnly = COLOR_KEYS.filter((key) => isModeKey(key) || darkRoles.includes(key));
+  const shared = COLOR_KEYS.filter((key) => !lightOnly.includes(key));
   const root = declarations(brand.colors, shared, targets);
   if (brand.radius !== 'default') {
     for (const [size, rem] of Object.entries(RADIUS_REM)) {
@@ -251,8 +258,8 @@ export function brandCss(brand: Brand, targets: NonNullable<Options['targets']> 
 
   return [
     rule(':root', root),
-    rule(':root:not(.dark)', declarations(brand.colors, MODE_KEYS, targets)),
-    rule(':root.dark', declarations(brand.dark, MODE_KEYS, targets)),
+    rule(':root:not(.dark)', declarations(brand.colors, lightOnly, targets)),
+    rule(':root.dark', declarations(brand.dark, COLOR_KEYS, targets)),
   ]
     .filter(Boolean)
     .join('\n');
@@ -262,15 +269,24 @@ const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Writes the brand into index.html so it is right on first paint. */
-export function brandHtml(html: string, brand: Brand, targets?: Options['targets']): string {
+export function brandHtml(
+  html: string,
+  brand: Brand,
+  targets?: Options['targets'],
+  darkRoles?: Options['darkRoles'],
+): string {
   let out = html.replace(
     /<title>[^<]*<\/title>/,
     () => `<title>${escapeHtml(brand.title)}</title>`,
   );
   if (brand.favicon) {
-    out = out.replace(/(<link\s+rel="icon"[^>]*?href=")[^"]*(")/, (_match, start, end) =>
-      [start, brand.favicon, end].join(''),
-    );
+    // One icon link only: browsers may otherwise choose the app's own.
+    let replaced = false;
+    out = out.replace(/<link\b[^>]*?\srel="icon"[^>]*>/g, () => {
+      if (replaced) return '';
+      replaced = true;
+      return `<link rel="icon" type="image/svg+xml" href="${brand.favicon}" />`;
+    });
   }
   const fonts = FONT_KEYS.map((key) => brand.fonts[key]).flatMap((family) =>
     family
@@ -279,7 +295,7 @@ export function brandHtml(html: string, brand: Brand, targets?: Options['targets
         ]
       : [],
   );
-  const css = brandCss(brand, targets);
+  const css = brandCss(brand, targets, darkRoles);
   const extra = [...fonts, css ? `<style>${css}</style>` : ''].join('');
   return out.replace('</head>', () => `${extra}</head>`);
 }
