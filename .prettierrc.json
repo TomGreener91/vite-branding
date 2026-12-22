@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/prettierrc",
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "vueIndentScriptAndStyle": true,
+  "overrides": [
+    {
+      "files": ".releaserc.json",
+      "options": {
+        "parser": "json-stringify"
+      }
+    }
+  ]
+}
